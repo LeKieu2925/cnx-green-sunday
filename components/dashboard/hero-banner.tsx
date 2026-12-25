@@ -1,35 +1,36 @@
-"use client"
-
-import { Leaf } from "lucide-react"
+import Image from "next/image"
+import Link from "next/link"
+import { ArrowRight, QrCode, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import styles from "./hero-banner.module.css"
 
 export function HeroBanner() {
   return (
-    <div className="mx-4 mt-4 rounded-2xl bg-gradient-to-br from-primary to-accent p-5 text-primary-foreground relative overflow-hidden">
-      {/* Decorative leaves */}
-      <div className="absolute top-2 right-2 opacity-20">
-        <Leaf className="h-16 w-16 rotate-45" />
-      </div>
-      <div className="absolute bottom-2 left-2 opacity-20">
-        <Leaf className="h-12 w-12 -rotate-12" />
-      </div>
-      
-      <div className="relative z-10">
-        <div className="flex items-center gap-2 mb-2">
-          <Leaf className="h-5 w-5" />
-          <span className="text-xs font-medium opacity-90">Chiến dịch Chủ nhật xanh</span>
-        </div>
-        <h2 className="text-xl font-bold mb-1">Lan tỏa lối sống xanh</h2>
-        <p className="text-sm opacity-90 mb-4">
-          Tham gia ngay để tích lũy Điểm Xanh và nhận ưu đãi
+    <section className={styles.banner} aria-labelledby="campaign-title">
+      <Image src="/images/campaign.webp" alt="" fill preload unoptimized className={styles.art} />
+      <div className={styles.copy}>
+        <p className="mb-3 flex items-center gap-2 text-sm font-bold text-[#176444] sm:text-base">
+          <Sun size={21} className="fill-[#ffca46] text-[#efa014]" /> Xin chào, Mỹ Kiều!
         </p>
-        <Button 
-          variant="secondary" 
-          className="bg-white text-primary hover:bg-white/90 font-semibold"
-        >
-          Tham gia ngay
-        </Button>
+        <h1 id="campaign-title" className="font-extrabold text-[#103d2e]">
+          Lan tỏa lối sống <span className="relative text-primary">xanh
+            <svg aria-hidden="true" viewBox="0 0 120 12" className="absolute -bottom-[0.15em] left-0 w-full fill-[#fbc23c]">
+              <path d="M1 9Q56 -5 116 5Q121 7 116 9Q62 4 3 12Q-1 12 1 9Z" />
+            </svg>
+          </span>
+        </h1>
+        <p className={styles.description}>
+          Tham gia hoạt động tình nguyện, tích lũy Điểm xanh và cùng xây dựng cộng đồng bền vững.
+        </p>
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <Button asChild className="rounded-full shadow-[0_4px_10px_#105f4122]">
+            <Link href="/hoat-dong">Tham gia ngay <ArrowRight /></Link>
+          </Button>
+          <Button asChild variant="outline" className="rounded-full border-[#b1d4ba] bg-white/90 text-[#155739] hover:bg-white">
+            <Link href="/qr-checkin"><QrCode /> QR của tôi</Link>
+          </Button>
+        </div>
       </div>
-    </div>
+    </section>
   )
 }
