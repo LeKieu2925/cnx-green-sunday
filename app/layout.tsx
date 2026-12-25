@@ -1,43 +1,31 @@
-import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
-import './globals.css'
-
-const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
+import type { Metadata } from "next"
+import { Analytics } from "@vercel/analytics/next"
+import { Toaster } from "sonner"
+import { Header } from "@/components/dashboard/header"
+import { BottomNav } from "@/components/dashboard/bottom-nav"
+import "./globals.css"
 
 export const metadata: Metadata = {
-  title: 'Chủ nhật xanh - Green Sunday',
-  description: 'Lan tỏa lối sống xanh - Ứng dụng tình nguyện sinh viên',
-  generator: 'v0.app',
-  icons: {
-    icon: [
-      {
-        url: '/file.svg',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/window.svg',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/file.svg',
-        type: 'image/svg+xml',
-      },
-    ],
+  title: {
+    default: "Chủ nhật xanh • Tình nguyện sinh viên",
+    template: "%s • Chủ nhật xanh",
   },
+  description: "Khám phá hoạt động tình nguyện, điểm danh và theo dõi Điểm xanh của bạn.",
+  icons: { icon: "/green-sunday.svg" },
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className="bg-background">
+    <html lang="vi">
       <body className="font-sans antialiased">
-        {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        <a className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-white focus:p-4" href="#noi-dung">
+          Đến nội dung
+        </a>
+        <Header />
+        <main id="noi-dung" className="page-width page-main">{children}</main>
+        <BottomNav />
+        <Toaster position="top-center" richColors closeButton />
+        {process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>
   )

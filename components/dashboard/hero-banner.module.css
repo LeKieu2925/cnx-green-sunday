@@ -1,0 +1,58 @@
+.banner {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background-color: #e4f8df;
+  display: flex;
+  align-items: center;
+  min-height: clamp(292px, 24.5vw, 326px);
+}
+.banner .art {
+  z-index: -2;
+  object-fit: fill;
+  width: auto !important;
+  max-width: 100%;
+  margin-left: auto;
+  aspect-ratio: 3 / 1;
+}
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #e4f8df 0%, #e4f8df 17%, #e4f8dfeb 31%, transparent 53%);
+}
+.copy { padding: 34px 4.1%; }
+.copy h1 { font-size: clamp(32px, 3.55vw, 48px); letter-spacing: -0.037em; word-spacing: 0.035em; line-height: 1.2; }
+.description {
+  font-size: clamp(14px, 1.18vw, 16px);
+  line-height: 1.65;
+  color: #3d5b4a;
+  max-width: min(34vw, 434px);
+  margin: 16px 0 23px;
+}
+.copy a { padding-inline: 22px; height: 46px; font-weight: 700; }
+.copy a svg { width: 18px; height: 18px; }
+@media (max-width: 1023px) {
+  .banner { min-height: 264px; }
+  .banner .art { object-fit: cover; object-position: 83% center; }
+  .banner::after { background: linear-gradient(90deg, #e4f8df 0%, #e4f8dff5 39%, transparent 56%); }
+  .copy { padding-block: 24px; }
+  .copy a { padding-inline: 16px; height: 44px; font-size: 13px; }
+  .description { max-width: 39vw; text-wrap: pretty; }
+}
+@media (max-width: 759px) {
+  .banner { align-items: start; border-radius: 20px; padding-bottom: clamp(170px, 50vw, 260px); }
+  .banner .art {
+    top: auto !important;
+    height: clamp(208px, 60vw, 316px) !important;
+    width: 100% !important;
+    object-position: 97% center;
+  }
+  .banner::after { background: linear-gradient(180deg, #e4f8df 0%, #e4f8df calc(100% - clamp(170px, 50vw, 260px) - 38px), transparent calc(100% - clamp(170px, 50vw, 260px) + 20px)); }
+  .copy { padding: 22px 5.5% 18px; }
+  .copy h1 { font-size: clamp(25px, 7.65vw, 38px); }
+  .description { font-size: 14px; max-width: 420px; margin: 12px 0 16px; }
+  .copy a { padding-inline: clamp(10px, 3.6vw, 20px); font-size: clamp(12px, 3.4vw, 14px); }
+}

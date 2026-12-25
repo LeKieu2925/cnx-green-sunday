@@ -103,23 +103,24 @@ ${colorConfig
 }
 
 const ChartTooltip = RechartsPrimitive.Tooltip
+type TooltipItem = RechartsPrimitive.TooltipPayloadEntry<RechartsPrimitive.TooltipValueType, string>
 
 interface ChartTooltipContentProps extends React.ComponentProps<'div'> {
   active?: boolean
-  payload?: Array<any>
+  payload?: readonly TooltipItem[]
   className?: string
   indicator?: 'line' | 'dot' | 'dashed'
   hideLabel?: boolean
   hideIndicator?: boolean
   label?: React.ReactNode
-  labelFormatter?: (value: any, payload?: Array<any>) => React.ReactNode
+  labelFormatter?: (value: React.ReactNode, payload: readonly TooltipItem[]) => React.ReactNode
   labelClassName?: string
   formatter?: (
-    value: any,
+    value: RechartsPrimitive.TooltipValueType,
     name: string,
-    item: any,
+    item: TooltipItem,
     index: number,
-    payload?: any,
+    payload?: unknown,
   ) => React.ReactNode
   color?: string
   nameKey?: string
@@ -197,11 +198,11 @@ function ChartTooltipContent({
         {payload.map((item, index) => {
           const key = `${nameKey || item.name || item.dataKey || 'value'}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
-          const indicatorColor = color || item.payload.fill || item.color
+          const indicatorColor = color || item.payload?.fill || item.color
 
           return (
             <div
-              key={item.dataKey}
+              key={item.graphicalItemId ?? String(item.dataKey)}
               className={cn(
                 '[&>svg]:text-muted-foreground flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5',
                 indicator === 'dot' && 'items-center',
@@ -247,7 +248,7 @@ function ChartTooltipContent({
                         {itemConfig?.label || item.name}
                       </span>
                     </div>
-                    {item.value && (
+                    {item.value != null && (
                       <span className="text-foreground font-mono font-medium tabular-nums">
                         {item.value.toLocaleString()}
                       </span>
@@ -266,7 +267,7 @@ function ChartTooltipContent({
 const ChartLegend = RechartsPrimitive.Legend
 
 interface ChartLegendContentProps extends React.ComponentProps<'div'> {
-  payload?: Array<any>
+  payload?: readonly RechartsPrimitive.LegendPayload[]
   verticalAlign?: 'top' | 'bottom' | 'left' | 'right'
   hideIcon?: boolean
   nameKey?: string
