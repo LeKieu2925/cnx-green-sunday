@@ -1,21 +1,13 @@
-"use client"
-
-import { useDemoList } from "@/hooks/use-demo-list"
-import { students } from "@/lib/students"
-import type { Activity } from "@/lib/activities"
+import type { Student } from "@/lib/students"
 import { CampaignStats } from "./stats-section"
 
-const samplePoints = students.reduce((sum, item) => sum + item.points, 0)
-
-export function CampaignOverview() {
-  const [roster] = useDemoList("students", students)
-  const [extra] = useDemoList<Activity>("activities", [])
-  const points = roster.reduce((sum, item) => sum + item.points, 0)
+export function CampaignOverview({ roster, activities }: { roster: Student[]; activities: number }) {
   return (
     <CampaignStats
-      total={1284 + roster.length - students.length}
-      points={48610 + points - samplePoints}
-      activities={36 + extra.length}
+      total={roster.length}
+      points={roster.reduce((sum, item) => sum + item.points, 0)}
+      activities={activities}
+      attendance={roster.reduce((sum, item) => sum + item.activities, 0)}
     />
   )
 }

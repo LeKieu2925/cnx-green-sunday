@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useState, useTransition, type FormEvent } from "react"
 import { Leaf, Medal, Pencil, Plus, Trash2, UserPlus } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button"
 import { CampaignOverview } from "@/components/dashboard/campaign-stats"
 import { SearchField, NoResults, normalizeSearch } from "@/components/dashboard/search"
 import { StudentAvatar } from "@/components/dashboard/student-ranking"
-import { useDemoList } from "@/hooks/use-demo-list"
-import { students, byPoints, type Student } from "@/lib/students"
+import { changeStudent } from "@/app/admin/actions"
+import { FacultyHeading } from "@/components/dashboard/faculty-heading"
+import { cohorts, profile } from "@/lib/school"
+import { byPoints, type Student } from "@/lib/students"
 import { cn } from "@/lib/utils"
 
 type Action = { mode: "create"; student?: undefined } | { mode: "edit" | "points" | "delete"; student: Student }
@@ -21,36 +23,24 @@ const labels = {
   delete: "Xóa sinh viên",
 }
 
-function StudentForm({ action, roster, onSave, onClose }: {
+function StudentForm({ action, onSave, onClose }: {
   action: Action
-  roster: Student[]
-  onSave: (next: Student[]) => void
+  onSave: () => void
   onClose: () => void
 }) {
   const { mode, student } = action
   const [error, setError] = useState("")
 
+  const locked = student?.mssv === profile.mssv
+  const [pending, startTransition] = useTransition()
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (mode === "delete") {
-      onSave(roster.filter(row => row.id !== student.id))
-      return
-    }
     const form = new FormData(event.currentTarget)
-    const amount = Number(form.get("points"))
-    if (mode === "points") {
-      onSave(roster.map(row => row.id === student.id ? { ...row, points: row.points + amount } : row))
-      return
-    }
-    const name = String(form.get("name")).trim()
-    const mssv = String(form.get("mssv")).trim().toUpperCase()
-    if (!name || !mssv) return setError("Vui lòng nhập họ tên và mã sinh viên.")
-    if (roster.some(row => row.mssv === mssv && row.id !== student?.id)) return setError("Mã sinh viên này đã có trong danh sách.")
-    const next = {
-      id: student?.id ?? crypto.randomUUID(), name, mssv, points: amount,
-      activities: student?.activities ?? 0, badge: student?.badge ?? "",
-    }
-    onSave(student ? roster.map(row => row.id === student.id ? next : row) : [next, ...roster])
+    startTransition(async () => {
+      const message = await changeStudent(mode, student?.id, form)
+      if (message) setError(message)
+      else onSave()
+    })
   }
 
   return (
@@ -61,13 +51,18 @@ function StudentForm({ action, roster, onSave, onClose }: {
           {mode === "delete"
             ? `Xóa ${student.name} (${student.mssv}) khỏi danh sách trên trình duyệt này? Thao tác này không thể hoàn tác.`
             : mode === "points" ? `${student.name} hiện có ${student.points} Điểm xanh.`
-            : "Thay đổi chỉ được lưu trên trình duyệt này."}
+            : locked ? "Chỉ có thể sửa điểm của tài khoản đăng nhập mẫu." : "Hồ sơ mẫu được lưu trên trình duyệt này và không tạo tài khoản đăng nhập."}
         </DialogDescription>
         <form className="grid gap-4" onSubmit={submit}>
           {(mode === "edit" || mode === "create") && (
             <>
-              <label className="form-label">Họ và tên<input className="field" name="name" required defaultValue={student?.name} maxLength={70} /></label>
-              <label className="form-label">Mã sinh viên<input className="field" name="mssv" required defaultValue={student?.mssv} maxLength={20} /></label>
+              <label className="form-label">Họ và tên<input className="field" name="name" readOnly={locked} required defaultValue={student?.name} maxLength={70} /></label>
+              <label className="form-label">Mã sinh viên<input className="field" name="mssv" readOnly={locked} required defaultValue={student?.mssv} maxLength={20} /></label>
+              <label className="form-label">Khóa học
+                <select className="field" name="cohort" defaultValue={student?.cohort}>
+                  {cohorts.filter(value => !locked || value === student?.cohort).map(value => <option key={value}>{value}</option>)}
+                </select>
+              </label>
             </>
           )}
           {mode !== "delete" && (
@@ -79,7 +74,7 @@ function StudentForm({ action, roster, onSave, onClose }: {
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
-            <Button variant={mode === "delete" ? "destructive" : "default"}>
+            <Button disabled={pending} variant={mode === "delete" ? "destructive" : "default"}>
               {mode === "delete" ? "Xác nhận xóa" : mode === "points" ? "Cộng điểm" : "Lưu thông tin"}
             </Button>
           </div>
@@ -89,15 +84,13 @@ function StudentForm({ action, roster, onSave, onClose }: {
   )
 }
 
-export function StudentDirectory() {
-  const [roster, save] = useDemoList("students", students)
+export function StudentDirectory({ roster, activities }: { roster: Student[]; activities: number }) {
   const [action, setAction] = useState<Action | null>(null)
   const [query, setQuery] = useState("")
   const ranking = roster.slice().sort(byPoints)
-  const results = ranking.filter(row => normalizeSearch(`${row.name} ${row.mssv}`).includes(normalizeSearch(query)))
+  const results = ranking.filter(row => normalizeSearch(`${row.name} ${row.mssv} ${row.cohort}`).includes(normalizeSearch(query)))
 
-  function applyChange(next: Student[]) {
-    if (!save(next)) return
+  function applyChange() {
     if (action?.mode === "create" || action?.mode === "edit") setQuery("")
     setAction(null)
     toast.success("Đã cập nhật danh sách trên trình duyệt này")
@@ -106,10 +99,10 @@ export function StudentDirectory() {
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">Quản lý sinh viên</h1>
+        <FacultyHeading>Quản lý sinh viên</FacultyHeading>
         <Button className="h-11 font-bold" onClick={() => setAction({ mode: "create" })}><UserPlus />Thêm sinh viên</Button>
       </div>
-      <CampaignOverview />
+      <CampaignOverview roster={roster} activities={activities} />
       {!!ranking.length && (
         <section>
           <h2 className="panel-title mb-4">Top sinh viên tích cực</h2>
@@ -130,7 +123,7 @@ export function StudentDirectory() {
       <section className="panel px-4 py-3 sm:px-6">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3 py-2">
           <h2 className="panel-title">Danh sách sinh viên <span className="ml-1 text-sm text-muted-foreground" aria-live="polite">({results.length})</span></h2>
-          <div className="w-full sm:w-80"><SearchField text="Tìm tên hoặc mã sinh viên…" value={query} onChange={setQuery} /></div>
+          <div className="w-full sm:w-80"><SearchField text="Tìm tên, mã sinh viên, khóa học…" value={query} onChange={setQuery} /></div>
         </div>
         <ul className="divide-y border-t">
           {results.map(student => {
@@ -144,7 +137,7 @@ export function StudentDirectory() {
                       <p className="text-sm font-bold wrap-anywhere">{student.name}</p>
                       {student.badge && <span className="tag hidden bg-muted text-muted-foreground lg:inline-flex">{student.badge}</span>}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground wrap-anywhere">{student.mssv}<span className="md:hidden"> · {student.activities} hoạt động</span></p>
+                    <p className="mt-1 text-xs text-muted-foreground wrap-anywhere">{student.mssv} · {student.cohort}<span className="md:hidden"> · {student.activities} hoạt động</span></p>
                   </div>
                 </div>
                 <span className="hidden text-sm text-muted-foreground md:block">{student.activities} hoạt động</span>
@@ -154,7 +147,7 @@ export function StudentDirectory() {
                     { mode: "points", icon: Plus },
                     { mode: "edit", icon: Pencil },
                     { mode: "delete", icon: Trash2 },
-                  ] as const).map(({ mode, icon: Icon }) => (
+                  ] as const).filter(item => item.mode !== "delete" || student.mssv !== profile.mssv).map(({ mode, icon: Icon }) => (
                     <Button key={mode} variant="ghost" size="icon-lg" aria-label={`${labels[mode]} · ${student.name}`} title={labels[mode]}
                       className={cn(mode === "delete" && "text-destructive hover:bg-red-50 hover:text-destructive", mode === "points" && "bg-secondary text-primary")}
                       onClick={() => setAction({ mode, student })}><Icon /></Button>
@@ -168,7 +161,7 @@ export function StudentDirectory() {
           <NoResults reset={() => setQuery("")}>Không tìm thấy sinh viên phù hợp.</NoResults>
         )}
       </section>
-      {action && <StudentForm action={action} roster={roster} onSave={applyChange} onClose={() => setAction(null)} />}
+      {action && <StudentForm action={action} onSave={applyChange} onClose={() => setAction(null)} />}
     </div>
   )
 }

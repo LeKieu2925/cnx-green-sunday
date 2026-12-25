@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Bookmark, CalendarCheck, Check, Clock3, MapPin, QrCode, Users } from "lucide-react"
@@ -9,7 +9,11 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog"
 import { normalizeSearch, NoResults, SearchField } from "./search"
 import { useDemoList } from "@/hooks/use-demo-list"
-import { activities, formatDay, statuses, type Activity } from "@/lib/activities"
+import { useRouter } from "next/navigation"
+import { setRegistration } from "@/app/hoat-dong/actions"
+import { profile, region, type Role } from "@/lib/school"
+import { PhotoCredit } from "./photo-credit"
+import { formatDay, statuses, type Activity } from "@/lib/activities"
 
 const filters = [
   { id: "all", label: "Tất cả" },
@@ -21,7 +25,9 @@ const filters = [
   { id: "registered", label: "Đã đăng ký", icon: CalendarCheck },
 ]
 
-function ActivityCard({ activity, saved, registered, eager, onSave, onRegister }: {
+function ActivityCard({ student, pending, activity, saved, registered, eager, onSave, onRegister }: {
+  student: boolean
+  pending: boolean
   activity: Activity
   eager: boolean
   saved: boolean
@@ -31,11 +37,11 @@ function ActivityCard({ activity, saved, registered, eager, onSave, onRegister }
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const { title, image, date, time, location, count, capacity, status } = activity
-  const participants = count + Number(registered)
+  const participants = count
   const [day, month] = formatDay(date).split("/")
   const available = status === "upcoming"
   const schedule = (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-medium text-muted-foreground [&_svg]:text-primary">
+    <div className="flex flex-col items-start gap-1.5 text-[13px] font-medium text-muted-foreground [&_svg]:text-primary">
       <span className="inline-flex items-center gap-1.5"><Clock3 size={16} />{time}</span>
       <span className="inline-flex items-center gap-1.5"><MapPin className="shrink-0" size={16} />{location}</span>
     </div>
@@ -49,12 +55,12 @@ function ActivityCard({ activity, saved, registered, eager, onSave, onRegister }
             <span className="text-[19px] leading-5 font-extrabold">{day}</span>
             <span className="mt-1 text-[10px] font-bold text-primary">Tháng {Number(month)}</span>
           </div>
-          <button
+          {student && <button
             aria-label={`Lưu hoạt động ${title}`} aria-pressed={saved} onClick={onSave}
             className="absolute top-3.5 right-3.5 z-10 grid size-10 place-items-center rounded-full bg-white/95 text-[#223d34] shadow-sm transition-colors hover:bg-secondary aria-pressed:text-primary"
           >
             <Bookmark size={19} className={saved ? "fill-current" : undefined} />
-          </button>
+          </button>}
           {(!available || registered) && <span className="tag absolute bottom-3 left-3 bg-white">{available ? "Đã đăng ký" : statuses[status]}</span>}
         </div>
         <div className="flex flex-1 flex-col gap-3 p-5">
@@ -72,6 +78,7 @@ function ActivityCard({ activity, saved, registered, eager, onSave, onRegister }
       </article>
       <DialogContent className="grid-cols-1 gap-4 wrap-anywhere">
         <Image width={680} height={320} src={`/images/${image}.webp`} alt="" className="max-h-[26vh] w-full rounded-xl object-cover" />
+        <PhotoCredit image={image} />
         <div className="flex flex-wrap gap-2">
           {activity.tags.map(tag => <span className="tag" key={tag}>{tag}</span>)}
         </div>
@@ -82,14 +89,14 @@ function ActivityCard({ activity, saved, registered, eager, onSave, onRegister }
         </div>
         {schedule}
         <DialogDescription className="leading-relaxed">{activity.description}</DialogDescription>
-        {available && <p className="text-xs text-muted-foreground">Đăng ký thử được lưu trên trình duyệt này.</p>}
-        {!available ? <p className="tag">{statuses[status]}</p> : registered ? (
+        {student && available && <p className="text-xs text-muted-foreground">Đăng ký thử được lưu trên trình duyệt này.</p>}
+        {!student || !available ? <p className="tag">{statuses[status]}</p> : registered ? (
           confirmCancel ? (
             <div className="space-y-3">
               <p className="text-sm font-semibold">Bạn muốn hủy đăng ký hoạt động này?</p>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setConfirmCancel(false)}>Giữ lịch</Button>
-                <Button variant="destructive" onClick={() => { onRegister(); setConfirmCancel(false) }}>Xác nhận hủy</Button>
+                <Button variant="destructive" disabled={pending} onClick={() => { onRegister(); setConfirmCancel(false) }}>Xác nhận hủy</Button>
               </div>
             </div>
           ) : (
@@ -100,7 +107,7 @@ function ActivityCard({ activity, saved, registered, eager, onSave, onRegister }
             </div>
           )
         ) : (
-          <Button className="h-11" disabled={participants >= capacity} onClick={onRegister}>
+          <Button className="h-11" disabled={pending || participants >= capacity} onClick={onRegister}>
             {participants >= capacity ? "Đã hết chỗ" : "Đăng ký tham gia"}
           </Button>
         )}
@@ -109,13 +116,22 @@ function ActivityCard({ activity, saved, registered, eager, onSave, onRegister }
   )
 }
 
-export function ActivitiesSection({ catalog = false, initialFilter = "all" }: { catalog?: boolean; initialFilter?: string }) {
+type ActivitiesProps = {
+  items: Activity[]
+  role: Role
+  registered: string[]
+  catalog?: boolean
+  initialFilter?: string
+}
+
+export function ActivitiesSection({ items, role, registered, catalog = false, initialFilter = "all" }: ActivitiesProps) {
   const [query, setQuery] = useState("")
-  const [filter, setFilter] = useState(initialFilter)
-  const [saved, save] = useDemoList<string>("saved", [])
-  const [registered, register] = useDemoList<string>("registered", [])
-  const [custom] = useDemoList<Activity>("activities", [])
-  const items = [...custom, ...activities]
+  const [pending, startTransition] = useTransition()
+  const router = useRouter()
+  const student = role === "student"
+  const [saved, save] = useDemoList<string>("saved:" + profile.mssv, [])
+  const filter = initialFilter
+  const setFilter = (id: string) => router.replace(id === "all" ? "/hoat-dong" : "/hoat-dong?loc=" + id, { scroll: false })
   const result = catalog ? items.filter(a => {
     if (!normalizeSearch(`${a.title} ${a.location}`).includes(normalizeSearch(query))) return false
     if (filter === "saved") return saved.includes(a.id)
@@ -126,11 +142,19 @@ export function ActivitiesSection({ catalog = false, initialFilter = "all" }: { 
   }) : items.filter(a => a.status === "upcoming").slice(0, 3)
 
   function toggle(id: string, type: "registered" | "saved") {
-    const [current, update] = type === "saved" ? [saved, save] : [registered, register]
-    const exists = current.includes(id)
-    if (!update(exists ? current.filter(value => value !== id) : [...current, id])) return
-    if (type === "saved") toast.success(exists ? "Đã bỏ lưu hoạt động" : "Đã lưu hoạt động")
-    else toast.success(exists ? "Đã hủy đăng ký" : "Đã thêm vào lịch trên trình duyệt này")
+    if (type === "saved") {
+      const exists = saved.includes(id)
+      if (save(exists ? saved.filter(value => value !== id) : [...saved, id])) {
+        toast.success(exists ? "Đã bỏ lưu hoạt động" : "Đã lưu hoạt động")
+      }
+      return
+    }
+    const join = !registered.includes(id)
+    startTransition(async () => {
+      const error = await setRegistration(id, join)
+      if (error) toast.error(error)
+      else toast.success(join ? "Đã thêm vào lịch trên trình duyệt này" : "Đã hủy đăng ký")
+    })
   }
 
   return (
@@ -138,13 +162,16 @@ export function ActivitiesSection({ catalog = false, initialFilter = "all" }: { 
       {catalog ? (
         <>
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <h1 className="page-title">Khám phá hoạt động</h1>
+            <div>
+              <h1 className="page-title">{filter === "registered" ? "Lịch của tôi" : filter === "saved" ? "Hoạt động đã lưu" : "Khám phá hoạt động"}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{region} · Lịch hoạt động mẫu</p>
+            </div>
             <div className="sm:w-80">
               <SearchField text="Tìm hoạt động, địa điểm…" value={query} onChange={setQuery} />
             </div>
           </div>
           <div className="mt-5 mb-4 flex flex-wrap gap-2" aria-label="Lọc hoạt động" role="group">
-            {filters.map(({ id, label, icon: Icon }) => (
+            {filters.filter(item => student || !item.icon).map(({ id, label, icon: Icon }) => (
               <button key={id} onClick={() => setFilter(id)} aria-pressed={filter === id}
                 className="flex min-h-10 items-center gap-2 rounded-full border bg-white px-3 py-2 text-[13px] font-semibold transition-colors hover:bg-secondary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white sm:px-4">
                 {Icon && <Icon size={15} />}{label}
@@ -161,7 +188,7 @@ export function ActivitiesSection({ catalog = false, initialFilter = "all" }: { 
       )}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {result.map((a, index) => (
-          <ActivityCard key={a.id} activity={a} eager={catalog && index < 3} saved={saved.includes(a.id)} registered={registered.includes(a.id)}
+          <ActivityCard key={a.id} student={student} pending={pending} activity={a} eager={catalog && index < 3} saved={student && saved.includes(a.id)} registered={registered.includes(a.id)}
             onSave={() => toggle(a.id, "saved")} onRegister={() => toggle(a.id, "registered")} />
         ))}
       </div>

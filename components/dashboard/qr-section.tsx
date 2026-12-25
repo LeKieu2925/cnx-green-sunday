@@ -1,14 +1,13 @@
 "use client"
 
-import { useState } from "react"
 import Image from "next/image"
-import { Camera, CameraOff, CheckCircle2, Clock3, Copy, Download, MapPin, Maximize2, RefreshCw, ScanLine, Users } from "lucide-react"
+import { Copy, Download, Maximize2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Switch } from "@/components/ui/switch"
+import { profile } from "@/lib/school"
 
-const studentId = "20201234"
+const studentId = profile.mssv
 const qrImage = `/images/student-${studentId}.svg`
 
 async function copyId() {
@@ -20,15 +19,15 @@ async function copyId() {
   }
 }
 
-function PersonalCode() {
+export function PersonalCode() {
   return (
     <section className="panel flex flex-col items-center overflow-hidden p-5 sm:p-8">
       <h2 className="panel-title self-start">Mã QR cá nhân</h2>
       <div className="my-5 flex items-center gap-3">
-        <Image width={56} height={56} alt="" src="/images/profile.webp" className="rounded-full" />
+        <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-secondary text-lg font-extrabold text-primary">MK</span>
         <div>
-          <p className="text-lg font-bold">Mỹ Kiều</p>
-          <p className="mt-1 text-sm text-muted-foreground">{studentId} · CNTT K62</p>
+          <p className="text-lg font-bold">{profile.name}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{studentId} · {profile.cohort}</p>
         </div>
       </div>
       <Dialog>
@@ -39,7 +38,7 @@ function PersonalCode() {
         <DialogContent className="text-center">
           <DialogTitle>Mã QR cá nhân</DialogTitle>
           <Image alt="Mã QR sinh viên phóng to" src={qrImage} width={480} height={480} />
-          <DialogDescription>Mỹ Kiều · {studentId}</DialogDescription>
+          <DialogDescription>{profile.name} · {studentId}</DialogDescription>
         </DialogContent>
       </Dialog>
       <p className="my-5 max-w-xs text-center text-sm leading-relaxed text-muted-foreground">
@@ -50,66 +49,5 @@ function PersonalCode() {
         <Button asChild className="h-11"><a href={qrImage} download="ma-sinh-vien.svg"><Download /> Tải mã QR</a></Button>
       </div>
     </section>
-  )
-}
-
-function Scanner() {
-  const [enabled, setEnabled] = useState(true)
-  const [scanned, setScanned] = useState(false)
-  return (
-    <section className="panel p-5 sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="panel-title">Quét mã điểm danh</h2>
-        <span className="tag bg-amber-50 text-amber-800">Mô phỏng</span>
-      </div>
-      <p className="mb-4 text-sm text-muted-foreground">Dùng thử quy trình điểm danh với dữ liệu mẫu.</p>
-      <div className="relative flex h-52 flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl bg-[#10372c] text-sm text-white" role="status">
-        {scanned ? (
-          <>
-            <CheckCircle2 size={42} className="text-emerald-300" />
-            <p className="font-bold">Điểm danh thành công</p>
-            <p>Nguyễn Minh An · +12 Điểm xanh</p>
-          </>
-        ) : enabled ? (
-          <>
-            <div className="relative grid size-36 place-items-center rounded-2xl border border-dashed border-emerald-200/50">
-              <ScanLine size={76} className="text-emerald-200" strokeWidth={1.25} />
-              <div className="absolute inset-x-0 top-1/2 h-0.5 animate-pulse bg-emerald-300" />
-            </div>
-          </>
-        ) : <><CameraOff size={32} /> Đã tắt máy quét</>}
-      </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <Camera size={18} className="text-primary" /> Máy quét
-          <Switch checked={enabled} onCheckedChange={checked => { setEnabled(checked); setScanned(false) }} />
-        </label>
-        <Button onClick={() => setScanned(!scanned)} disabled={!enabled} className="h-11">
-          {scanned ? <><RefreshCw />Quét lại</> : <><ScanLine />Quét thử</>}
-        </Button>
-      </div>
-    </section>
-  )
-}
-
-export function QRSection() {
-  return (
-    <div className="grid items-stretch gap-5 md:grid-cols-[0.9fr_1.1fr]">
-      <PersonalCode />
-      <div className="grid gap-5">
-        <section className="panel relative isolate overflow-hidden p-5 sm:p-6">
-          <Image alt="" src="/images/campaign.webp" fill loading="eager" className="-z-20 object-cover object-right" sizes="(max-width: 768px) 100vw, 640px" />
-          <div className="absolute inset-0 -z-10 bg-linear-to-r from-white via-white/95 to-white/20" />
-          <span className="tag"><span className="size-2 rounded-full bg-primary" />Đang diễn ra</span>
-          <h2 className="mt-3 mb-2 text-xl font-extrabold">Ngày Chủ nhật xanh</h2>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[#355848] [&>p]:flex [&>p]:items-center [&>p]:gap-1.5 [&_svg]:size-4">
-            <p className="w-full"><MapPin />Sân sự kiện, Campus Green</p>
-            <p><Clock3 />09:00 – 11:30</p>
-            <p><Users />1.248 / 1.500</p>
-          </div>
-        </section>
-        <Scanner />
-      </div>
-    </div>
   )
 }
