@@ -3,12 +3,13 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Bell, CalendarCheck, CheckCheck, ChevronDown, House, LayoutDashboard, Leaf, QrCode } from "lucide-react"
+import { logout } from "@/app/auth"
+import { faculty, homeFor, profile, university, type Role } from "@/lib/school"
+import { Bell, CalendarCheck, CheckCheck, ChevronDown, LogOut, CalendarDays, QrCode, ScanLine } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Navigation } from "./bottom-nav"
 
-function Notifications() {
+function Notifications({ role }: { role: Role }) {
   const [open, setOpen] = useState(false)
   const [read, setRead] = useState(false)
   return (
@@ -24,7 +25,9 @@ function Notifications() {
         </div>
         {[
           { icon: CalendarCheck, text: "Các hoạt động mới đã mở đăng ký.", href: "/hoat-dong" },
-          { icon: Leaf, text: "Bạn đã tích lũy thêm 120 Điểm xanh.", href: "/" },
+          role === "admin"
+            ? { icon: ScanLine, text: "Mở máy quét điểm danh tại trường.", href: "/qr-checkin" }
+            : { icon: CalendarDays, text: "Xem các hoạt động đã đăng ký.", href: "/hoat-dong?loc=registered" },
         ].map(item => (
           <Link key={item.href} href={item.href} className="menu-item" onClick={() => { setRead(true); setOpen(false) }}>
             <item.icon className="text-primary" />{item.text}
@@ -35,48 +38,58 @@ function Notifications() {
   )
 }
 
-function Profile() {
+function Profile({ role }: { role: Role }) {
   const [open, setOpen] = useState(false)
-  const admin = usePathname() === "/admin"
+  const admin = role === "admin"
+  const name = admin ? "Quản trị khoa" : profile.name
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="group flex items-center gap-2.5 rounded-full">
         <span className="sr-only">Tài khoản của tôi</span>
-        <Image src="/images/profile.webp" alt="" width={40} height={40} className="size-9 rounded-full object-cover sm:size-10" />
+        <span className="grid size-9 place-items-center rounded-full bg-secondary text-sm font-extrabold text-primary sm:size-10">{admin ? "QT" : "MK"}</span>
         <span className="hidden text-left text-sm font-bold whitespace-nowrap sm:block lg:max-xl:hidden">
-          Mỹ Kiều
+          {name}
           <span className="mt-0.5 block text-xs font-medium text-muted-foreground">{admin ? "Quản trị viên" : "Sinh viên"}</span>
         </span>
         <ChevronDown size={16} className="hidden transition-transform group-data-[state=open]:rotate-180 sm:block" />
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={14} className="w-60 rounded-2xl p-2" onClick={() => setOpen(false)}>
+      <PopoverContent align="end" sideOffset={14} className="w-[min(90vw,305px)] rounded-2xl p-2">
         <div className="mb-1 border-b px-3 py-2.5">
-          <p className="text-sm font-bold">Mỹ Kiều</p>
-          <p className="mt-1 text-xs text-muted-foreground">20201234 · CNTT K62</p>
+          <p className="text-sm font-bold">{name}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            {admin ? "Quản trị viên" : profile.mssv + " · " + profile.cohort}<br />
+            {faculty}<br />{university}
+          </p>
         </div>
-        <Link className="menu-item" href="/qr-checkin"><QrCode />Mã QR cá nhân</Link>
-        <Link className="menu-item" href="/hoat-dong?loc=registered"><CalendarCheck />Lịch của tôi</Link>
-        {admin
-          ? <Link className="menu-item" href="/"><House />Về trang chủ</Link>
-          : <Link className="menu-item" href="/admin"><LayoutDashboard />Trang quản trị</Link>}
+        {admin ? (
+          <Link className="menu-item" href="/qr-checkin" onClick={() => setOpen(false)}><ScanLine />Quét mã điểm danh</Link>
+        ) : (
+          <>
+            <Link className="menu-item" href="/qr-checkin" onClick={() => setOpen(false)}><QrCode />Mã QR cá nhân</Link>
+            <Link className="menu-item" href="/hoat-dong?loc=registered" onClick={() => setOpen(false)}><CalendarCheck />Lịch của tôi</Link>
+          </>
+        )}
+        <form action={logout} className="mt-1 border-t pt-1">
+          <button className="menu-item w-full text-destructive hover:bg-red-50"><LogOut />Đăng xuất</button>
+        </form>
       </PopoverContent>
     </Popover>
   )
 }
 
-export function Header() {
+export function Header({ role }: { role: Role }) {
   return (
     <header className="sticky top-0 z-30 border-b bg-white">
       <div className="page-width flex h-16 items-center justify-between lg:h-[76px]">
-        <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight whitespace-nowrap text-[#113f30] sm:text-[21px]">
+        <Link href={homeFor(role)} className="flex items-center gap-2 text-lg font-extrabold tracking-tight whitespace-nowrap text-[#113f30] sm:text-[21px]">
           <Image src="/green-sunday.svg" width={42} height={42} alt="" className="size-9 sm:size-[42px]" />
           <span>Chủ nhật <span className="text-primary">xanh</span></span>
         </Link>
-        <Navigation />
+        <Navigation role={role} />
         <div className="flex items-center gap-2 sm:gap-4">
-          <Notifications />
+          <Notifications role={role} />
           <span className="hidden h-8 w-px bg-border sm:block" />
-          <Profile />
+          <Profile role={role} />
         </div>
       </div>
     </header>

@@ -1,3 +1,28 @@
+# Chủ nhật xanh · Bản dùng thử
+
+Quản lý hoạt động tình nguyện tại Cà Mau – Bạc Liêu cho Khoa Công nghệ thông tin, Trường Đại học Bạc Liêu. Chạy `pnpm install` và `pnpm dev`, sau đó mở [trang đăng nhập](http://localhost:3000/dang-nhap).
+
+| Vai trò | Tài khoản mẫu | Mật khẩu mẫu | Chức năng |
+| --- | --- | --- | --- |
+| Quản trị khoa | `admin` | `Admin@BLU26` | Tạo hoạt động, quản lý sinh viên và điểm, xem báo cáo, mô phỏng quét QR |
+| Sinh viên Mỷ Kiều | `20201234` | `SV@BLU26` | Lưu và đăng ký hoạt động, xem lịch, điểm và mã QR cá nhân |
+
+Để đổi tài khoản, chọn ảnh đại diện rồi chọn **Đăng xuất**. Thử tạo hoạt động hoặc cộng điểm cho Mỷ Kiều, sau đó đăng nhập bằng mã sinh viên trong cùng trình duyệt để xem thay đổi. Thêm hồ sơ trong danh sách sinh viên chỉ tạo dữ liệu mẫu.
+
+## Phạm vi dữ liệu
+
+- Phiên đăng nhập có hiệu lực 8 giờ. Ứng dụng kiểm tra quyền trên máy chủ khi mở trang và khi gửi thay đổi.
+- Danh sách sinh viên, hoạt động tạo thêm và đăng ký được lưu tối đa 30 ngày trong cookie mã hóa trên trình duyệt hiện tại. Mục đã lưu dùng localStorage. Các thiết bị không đồng bộ với nhau.
+- Lịch, tài khoản, điểm và số liệu là ví dụ. Quét thử chỉ minh họa giao diện điểm danh. Ảnh được lưu trong `public/images` và [liên kết tới bài gốc](lib/photos.ts).
+
+## Cấu hình bản demo trên Vercel
+
+Đặt `CNX_SESSION_SECRET` thành một chuỗi ngẫu nhiên riêng cho mỗi môi trường, dùng chung giữa các máy chủ của môi trường đó. Có thể tạo giá trị bằng `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Nếu bỏ trống, mỗi tiến trình sinh khóa tạm riêng nên phiên và dữ liệu mẫu có thể mất khi đổi tiến trình hoặc khởi động lại.
+
+Đổi mật khẩu mẫu bằng `CNX_ADMIN_PASSWORD` và `CNX_STUDENT_PASSWORD` trước khi chia sẻ bản demo. Cấu hình các biến ở phía máy chủ. Chỉ dùng dữ liệu giả lập trong bản này.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
